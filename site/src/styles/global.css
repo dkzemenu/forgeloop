@@ -236,93 +236,34 @@ section { padding: 6rem 2rem; }
   100% { transform: translate(8px, 5px); }
 }
 
-/* rotating beam */
-.hero::after {
-  content: '';
+/* forged loop around the headline */
+.hero-loop { position: absolute; inset: 0; pointer-events: none; }
+
+.hero-loop img,
+.hero-loop canvas {
   position: absolute;
-  top: -40%; left: -20%;
-  width: 140%; height: 180%;
-  background: conic-gradient(
-    from 0deg at 50% 45%,
-    transparent 0deg,
-    rgba(255, 255, 255, 0.09) 18deg,
-    transparent 36deg,
-    transparent 180deg,
-    rgba(255, 255, 255, 0.04) 198deg,
-    transparent 216deg
-  );
-  animation: beam-rotate 10s linear infinite;
-  will-change: transform;
-  pointer-events: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-@keyframes beam-rotate {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
+/* the picture sits on black; screen lifts it to the page's own black */
+.hero-loop img { mix-blend-mode: screen; }
+.hero-loop canvas { opacity: 0; transition: opacity 0.6s; }
+.hero.is-live .hero-loop canvas { opacity: 1; }
 
-/* floating orbs */
-.hero-orb {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-  will-change: transform, opacity;
-}
+/* keep the text inside the loop */
+.hero .hero-cta { margin-bottom: 3rem; }
+.hero .meta-item { color: hsl(0 0% 62%); }
 
-/* central glow */
-.hero-orb-1 {
-  width: 600px; height: 600px;
-  top: 50%; left: 50%;
-  background: radial-gradient(circle, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.05) 45%, transparent 70%);
-  animation: orb-breathe 7s ease-in-out infinite;
-}
-
-/* top-left cool glow */
-.hero-orb-2 {
-  width: 380px; height: 380px;
-  top: 5%; left: 5%;
-  background: radial-gradient(circle, rgba(255,255,255,0.06) 0%, transparent 65%);
-  animation: orb-float-a 13s ease-in-out infinite;
-}
-
-/* bottom-right glow */
-.hero-orb-3 {
-  width: 340px; height: 340px;
-  bottom: 5%; right: 5%;
-  background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 65%);
-  animation: orb-float-b 16s ease-in-out infinite;
-}
-
-/* small top-right accent */
-.hero-orb-4 {
-  width: 220px; height: 220px;
-  top: 18%; right: 14%;
-  background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 65%);
-  animation: orb-float-c 11s ease-in-out infinite;
-}
-
-@keyframes orb-breathe {
-  0%, 100% { transform: translate(-50%, -50%) scale(1);    opacity: 0.9; }
-  50%       { transform: translate(-50%, -50%) scale(1.22); opacity: 0.55; }
-}
-
-@keyframes orb-float-a {
-  0%, 100% { transform: translate(0, 0); }
-  25%       { transform: translate(40px, -30px); }
-  50%       { transform: translate(15px, 50px); }
-  75%       { transform: translate(-30px, 20px); }
-}
-
-@keyframes orb-float-b {
-  0%, 100% { transform: translate(0, 0); }
-  30%       { transform: translate(-35px, -40px); }
-  65%       { transform: translate(25px, -15px); }
-}
-
-@keyframes orb-float-c {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  40%       { transform: translate(-20px, 30px) scale(1.15); }
-  70%       { transform: translate(25px, -15px) scale(0.88); }
+@media (max-aspect-ratio: 4/5) {
+  .hero .hero-sub { max-width: 270px; margin-bottom: 1.75rem; }
+  .hero .hero-cta { flex-direction: column; align-items: center; margin-bottom: 1.75rem; }
+  .hero .hero-cta .btn { width: 190px; }
+  .hero { padding-bottom: 9rem; }
+  .hero .hero-meta { flex-direction: column; gap: 0.25rem; }
+  .hero .meta-sep { display: none; }
 }
 
 /* noise grain for tactile depth */
@@ -683,6 +624,111 @@ section { padding: 6rem 2rem; }
   font-size: 0.8125rem;
   color: hsl(0 0% 42%);
   line-height: 1.75;
+}
+
+/* ── Process in 3D (added by the script in index.astro when the browser can run it) ── */
+.forge-canvas,
+.forge-nav { display: none; }
+
+#process.is-live {
+  height: 460vh;
+  padding: 0;
+  overflow: clip;
+}
+
+#process.is-live .container {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  max-width: 1240px;
+  padding: 56px 2rem 0;
+  display: grid;
+  grid-template-columns: minmax(0, 380px);
+  align-content: center;
+  gap: 2.5rem;
+}
+
+#process.is-live .forge-canvas {
+  display: block;
+  position: absolute;
+  top: 0; right: 0;
+  width: calc(100% - 340px);
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.8s;
+  mask-image: linear-gradient(90deg, transparent, black 24%, black 84%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, black 24%, black 84%, transparent);
+}
+
+#process.is-live .forge-canvas.is-ready { opacity: 1; }
+
+#process.is-live .process-head,
+#process.is-live .step-grid,
+#process.is-live .forge-nav { position: relative; z-index: 1; }
+
+#process.is-live .h2 { font-size: clamp(1.8rem, 2.8vw, 2.25rem); margin-bottom: 0; }
+
+/* the four cards share one place; the current one shows */
+#process.is-live .step-grid {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  background: none;
+  border: 0;
+}
+
+#process.is-live .step-card {
+  grid-area: 1 / 1;
+  padding: 0;
+  background: none;
+  clip-path: none;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.35s, transform 0.35s;
+}
+
+#process.is-live .step-card.is-active { opacity: 1; transform: none; }
+#process.is-live .step-badge { margin-bottom: 1.1rem; background: hsl(0 0% 3.9%); }
+#process.is-live .step-title { font-size: 1.35rem; font-weight: 600; letter-spacing: -0.02em; }
+#process.is-live .step-body { font-size: 0.9375rem; color: hsl(0 0% 62%); }
+
+#process.is-live .forge-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+.forge-nav button {
+  min-height: 44px;
+  padding: 10px 0 0;
+  border: 0;
+  background: linear-gradient(hsl(0 0% 94%), hsl(0 0% 94%)) 0 0 / calc(var(--fill, 0) * 100%) 2px no-repeat,
+    linear-gradient(hsl(0 0% 22%), hsl(0 0% 22%)) 0 0 / 100% 2px no-repeat;
+  color: hsl(0 0% 55%);
+  font: 500 0.75rem var(--rk-font-sans);
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  transition: color 0.15s;
+}
+
+.forge-nav button:hover,
+.forge-nav button[aria-current='step'] { color: hsl(0 0% 94%); }
+.forge-nav button:focus-visible { outline: 2px solid hsl(0 0% 94%); outline-offset: 4px; }
+
+@media (max-width: 860px) {
+  #process.is-live .container {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: end;
+    gap: 1.1rem;
+    padding: 56px 1.5rem 1.5rem;
+  }
+  #process.is-live .forge-canvas {
+    top: 140px;
+    width: 100%;
+    height: calc(100% - 390px);
+    mask-image: linear-gradient(transparent, black 10%, black 82%, transparent);
+    -webkit-mask-image: linear-gradient(transparent, black 10%, black 82%, transparent);
+  }
+  #process.is-live .process-head { position: absolute; top: 76px; left: 1.5rem; }
+  #process.is-live .h2 { font-size: 1.5rem; }
+  #process.is-live .section-label { margin-bottom: 0.4rem; }
 }
 
 /* ── Stack ───────────────────────────────────────────── */

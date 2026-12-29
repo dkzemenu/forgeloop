@@ -5,12 +5,15 @@ import Layout from '../layouts/Layout.astro';
 <Layout>
 	<!-- HERO -->
 	<section class="hero">
-		<!-- animated background layers -->
+		<!-- forged steel loop: a still picture first, 3D once it has loaded (src/scripts/forge.js) -->
+		<div class="hero-loop" aria-hidden="true">
+			<picture>
+				<source media="(max-aspect-ratio: 4/5)" srcset="/forge/hero-tall.webp" />
+				<img src="/forge/hero.webp" alt="" width="1920" height="1160" fetchpriority="high" />
+			</picture>
+			<canvas></canvas>
+		</div>
 		<div class="hero-noise"></div>
-		<div class="hero-orb hero-orb-1"></div>
-		<div class="hero-orb hero-orb-2"></div>
-		<div class="hero-orb hero-orb-3"></div>
-		<div class="hero-orb hero-orb-4"></div>
 
 		<div class="hero-inner">
 			<div class="hero-eyebrow">
@@ -245,8 +248,11 @@ import Layout from '../layouts/Layout.astro';
 	<!-- PROCESS -->
 	<section id="process">
 		<div class="container">
-			<div class="section-label">How we work</div>
-			<h2 class="h2" style="max-width:460px;">A process that keeps<br />you in control.</h2>
+			<canvas class="forge-canvas" aria-hidden="true"></canvas>
+			<div class="process-head">
+				<div class="section-label">How we work</div>
+				<h2 class="h2" style="max-width:460px;">A process that keeps<br />you in control.</h2>
+			</div>
 
 			<div class="step-grid">
 				<div class="step-card">
@@ -282,8 +288,22 @@ import Layout from '../layouts/Layout.astro';
 					</div>
 				</div>
 			</div>
+
+			<div class="forge-nav">
+				<button type="button">Discovery</button>
+				<button type="button">Architecture</button>
+				<button type="button">Build</button>
+				<button type="button">Launch</button>
+			</div>
 		</div>
 	</section>
+	<script is:inline>
+		// Runs before the rest of the page is laid out, so nothing jumps. Without it, the plain grid shows.
+		(() => {
+			const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
+			if (!calm && window.WebGL2RenderingContext) document.getElementById('process').classList.add('is-live');
+		})();
+	</script>
 
 	<!-- TECH STACK -->
 	<section id="tech">
@@ -399,3 +419,7 @@ import Layout from '../layouts/Layout.astro';
 		</div>
 	</section>
 </Layout>
+
+<script>
+	import '../scripts/forge.js';
+</script>
