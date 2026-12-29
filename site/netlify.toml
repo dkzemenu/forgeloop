@@ -7,3 +7,9 @@
   [headers.values]
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
+
+# 3D pictures rarely change. Rename them if you ever replace them.
+[[headers]]
+  for = "/forge/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

@@ -25,6 +25,18 @@ const fragmentShader = /* glsl */ `
 		gl_FragColor = vec4(texture2D(map, uv).rgb * ${(1 - BG).toFixed(4)} + ${BG.toFixed(4)}, opacity);
 	}`;
 
+/** The host can drop a request now and then, so try a few times before giving up. */
+async function retry(task, tries = 4) {
+	for (let n = 1; ; n++) {
+		try {
+			return await task();
+		} catch (error) {
+			if (n === tries) throw error;
+			await new Promise((r) => setTimeout(r, 600 * 2 ** n));
+		}
+	}
+}
+
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export class Reel {
@@ -47,9 +59,11 @@ export class Reel {
 	}
 
 	async load() {
-		const res = await fetch(this.source.json);
-		if (!res.ok) throw new Error(`${this.source.json}: ${res.status}`);
-		const data = (this.data = await res.json());
+		const data = (this.data = await retry(async () => {
+			const res = await fetch(this.source.json);
+			if (!res.ok) throw new Error(`${this.source.json}: ${res.status}`);
+			return res.json();
+		}));
 		const [gx, gy] = data.grid;
 		const index = new Uint32Array((gx - 1) * (gy - 1) * 6);
 		for (let j = 0, n = 0; j < gy - 1; j++)
@@ -91,7 +105,7 @@ export class Reel {
 		this.mesh.matrixAutoUpdate = false;
 		this.stage = new THREE.Scene().add(this.mesh);
 
-		await this.picture(0);
+		await retry(() => this.picture(0));
 		this.rest = this.loadRest(); // the first picture is enough to start
 	}
 
@@ -106,11 +120,21 @@ export class Reel {
 	}
 
 	async loadRest() {
-		// Every fourth picture first: scrolling works everywhere early, then gets smoother
-		const all = this.frames.map((_, i) => i).slice(1);
-		const queue = [...all.filter((i) => i % 4 === 0), ...all.filter((i) => i % 4)];
+		const waiting = new Set(this.frames.keys());
+		waiting.delete(0);
+		// Every fourth picture first, so scrolling works everywhere early. Then the ones nearest the visitor.
+		const next = () => {
+			const here = this.progress * (this.frames.length - 1);
+			const cost = (i) => (i % 4 ? 1000 : 0) + Math.abs(i - here);
+			const i = [...waiting].reduce((a, b) => (cost(b) < cost(a) ? b : a));
+			waiting.delete(i);
+			return i;
+		};
 		const worker = async () => {
-			while (queue.length) await this.picture(queue.shift()).catch(() => {}); // a missing picture falls back to its neighbour
+			while (waiting.size) {
+				const i = next();
+				await retry(() => this.picture(i)).catch(() => {}); // still missing: its neighbour stands in
+			}
 		};
 		await Promise.all(Array.from({ length: 4 }, worker));
 	}
